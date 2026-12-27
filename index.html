@@ -26,7 +26,7 @@ canvas{display:block;position:absolute;left:0;top:0}
 #send{display:flex;gap:6px}
 #send input{flex:1;min-width:0;font:16px system-ui;padding:8px;border-radius:6px;border:1px solid #666;background:#1a1a1a;color:#fff}
 #chat button{background:#333;color:#fff;border:1px solid #666;border-radius:6px;padding:8px 12px}
-#toast{position:absolute;right:12px;top:80px;max-width:45%;text-align:right;pointer-events:none;color:#9df;text-shadow:0 0 4px #000}
+#toast{position:absolute;right:118px;top:130px;max-width:45%;text-align:right;pointer-events:none;color:#9df;text-shadow:0 0 4px #000}
 #lobby{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;overflow-y:auto;touch-action:pan-y;gap:12px;background:#08080af2;padding:24px;text-align:center}
 #lobby h1{font:700 2.2rem Georgia,serif;color:#c33;margin:8px 0}
 .col{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:420px}
@@ -43,6 +43,10 @@ canvas{display:block;position:absolute;left:0;top:0}
 #stage #bag{left:16px;right:auto;top:84px;max-width:42%;white-space:pre-line;font-size:12px;text-shadow:0 0 4px #000}
 #place{position:absolute;left:25%;right:25%;top:56px;text-align:center;pointer-events:none;font:700 14px Georgia,serif;color:#e8c98a;text-shadow:0 0 4px #000}
 #stage{touch-action:none}
+#slits{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,#000 0 34px,transparent 34px 46px)}
+#scare{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:#200}
+#map{position:absolute;right:12px;top:52px;width:99px;height:141px;background:#000a;border:1px solid #fff4;border-radius:6px;pointer-events:none}
+#mates{position:absolute;right:118px;top:80px;max-width:28%;white-space:pre-line;text-align:right;font-size:11px;pointer-events:none;text-shadow:0 0 4px #000}
 #bag{position:absolute;right:16px;top:56px;pointer-events:none}
 #tip{display:none;text-align:center;pointer-events:none;opacity:.75}
 #fps{position:absolute;left:16px;top:44px;pointer-events:none;opacity:.6}
@@ -55,20 +59,24 @@ canvas{display:block;position:absolute;left:0;top:0}
 <div id="stage">
 <div id="tip">Left circle: walk. Drag elsewhere: look around.</div>
 <div id="shade"></div>
+<div id="slits" hidden></div>
+<canvas id="scare" width="640" height="360" hidden></canvas>
 <div id="hurt"></div>
 <div id="fps"></div>
 <div id="lives">Lives 3</div>
 <div id="stick"><div id="knob"></div></div>
-<div id="top"><button id="mute">Mic on</button><button id="spk">Speaker on</button><button id="talk">Chat</button></div>
+<div id="top"><button id="mute">Mic on</button><button id="spk">Speaker on</button><button id="talk">Chat</button><button id="view">My player</button></div>
 <div id="toast"></div>
 <div id="story" hidden></div>
 <div id="place"></div>
+<canvas id="map" width="132" height="188"></canvas>
+<div id="mates"></div>
 <div id="bag">Bag: empty</div>
 <div id="msg">Something is in here. Turn your torch off to hide.</div>
 <button id="pick" disabled>Pick up</button>
 <button id="torch">Torch</button>
 <div id="pad" class="over" hidden><div id="code">---</div><div id="keys"></div><button id="close">Close</button></div>
-<div id="win" class="over" hidden><h2 id="end">You escaped!</h2><button id="again">Play again</button><button id="back">Choose level</button></div>
+<div id="win" class="over" hidden><h2 id="end">You escaped!</h2><button id="next" hidden>Next level</button><div id="hostnote" hidden>Waiting for the room creator to start the next level.</div><button id="again">Play again</button><button id="back">Choose level</button></div>
 </div>
 <div id="lobby">
 <h1>Haunted Villa</h1>
@@ -113,7 +121,7 @@ function paint0(){const c=document.createElement('canvas');c.width=c.height=128;
 return mat({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,roughness:.35})}
 const roomXZ=i=>{const f=Math.floor(i/6),k=i%6,side=k<3?-1:1;return{ox:f*GAP,side,cz:-6+6*(k%3),f,k}};
 for(let f=0;f<3;f++){const o=f*GAP;box(18,.2,18,o,-.1,0,wood);box(18,.2,18,o,3.3,0,mat({color:0x22211f}));
-box(18,3.2,.2,o,1.6,-9,wall,1);box(18,3.2,.2,o,1.6,9,wall,1);box(.2,3.2,18,o-9,1.6,0,wall,1);box(.2,3.2,18,o+9,1.6,0,wall,1);
+box(18,3.2,.2,o,1.6,-9,wall,1);for(const e of[-5.5,5.5])box(7,3.2,.2,o+e,1.6,9,wall,1);box(4,.5,.2,o,2.95,9,wall);box(.2,3.2,18,o-9,1.6,0,wall,1);box(.2,3.2,18,o+9,1.6,0,wall,1);
 for(const side of[-1,1]){for(const z of[-3,3])box(7,3.2,.2,o+side*5.5,1.6,z,wall,1);
 for(const cz of[-6,0,6]){for(const e of[-1,1])box(.2,3.2,2.1,o+side*2,1.6,cz+e*1.95,wall,1);box(.2,.7,1.8,o+side*2,2.85,cz,wall);for(const e of[-.95,.95])box(.28,2.5,.12,o+side*2,1.25,cz+e,dark)}}
 for(let i=f*6;i<f*6+6;i++){const q=roomXZ(i),x=a=>q.ox+q.side*a;
@@ -169,12 +177,31 @@ const place=i=>NAMES[Math.floor(i/6)][i%6];
 // main door and stairs
 const exitDoor=box(1.6,2.5,.12,0,1.25,-8.85,dark),exitLamp=mat({color:0x550000,emissive:0x990000});box(.8,.18,.05,0,2.75,-8.86,exitLamp);
 add(exitDoor,'Open main door',()=>!!state,()=>state.open?socket.emit('act','exit'):say('The main door is sealed. Finish every task first.'));
-function go(f,x){cam.position.set(f*GAP+x,1.6,7);yaw=0;pitch=0;say(FLOORS[f])}
 const stairs=[];
+// a floor or ceiling piece for the hall, with an optional stairwell hole at hx
+function slab(o,y,m,holes){const cuts=holes.slice().sort((a,b)=>a-b);let from=-9;for(const h of cuts){box(h-1-from,.2,8,o+(from+h-1)/2,y,13,m);box(2,.2,2,o+h,y,10,m);box(2,.2,1,o+h,y,16.5,m);from=h+1}box(9-from,.2,8,o+(from+9)/2,y,13,m)}
+const ceilM=mat({color:0x22211f}),glowM=new THREE.MeshBasicMaterial({color:0xffc878});
 for(let f=0;f<3;f++){const o=f*GAP;
-for(const [dir,x] of[[1,1.2],[-1,-1.2]]){if(f+dir<0||f+dir>2)continue;const g=new THREE.Group();for(let n=0;n<5;n++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,.28),wood);b.position.set(0,dir>0?.09+n*.2:.03,n*.18-.4);g.add(b)}
-const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:sign(dir>0?'UPSTAIRS':'DOWNSTAIRS')}));tag.position.y=1.7;tag.scale.set(1.1,.28,1);g.add(tag);g.position.set(o+x,0,8.3);S.add(g);stairs.push({g,f,dir});
-add(g,dir>0?'Go upstairs':'Go downstairs',()=>!!state&&f<state.floors&&f+dir<state.floors,()=>go(f+dir,0))}}
+slab(o,-.1,wood,f>0?[-5]:[]);slab(o,3.3,ceilM,f<2?[5]:[]);
+box(18,3.2,.2,o,1.6,17,wall,1);for(const e of[-9,9])box(.2,3.2,8,o+e,1.6,13,wall,1);
+// chandelier, pillars and a long carpet
+box(.04,.7,.04,o,2.9,13,metal);box(1,.06,1,o,2.55,13,metal);for(const a of[-.45,.45])for(const b of[-.45,.45])box(.07,.14,.07,o+a,2.66,13+b,glowM);
+for(const e of[-2.6,2.6]){box(.4,3.2,.4,o+e,1.6,9.4,dark,1)}
+box(2.4,.02,15,o,.012,7,mat({color:0x4a1418}));
+for(const [dir,x] of[[1,5],[-1,-5]]){if(f+dir<0||f+dir>2)continue;const g=new THREE.Group(),rails=[];
+const put=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.castShadow=b.receiveShadow=true;g.add(b)};
+for(let n=0;n<10;n++){const top=dir*(n+1)*.25;put(1.9,.25,.5,o+x,top-.125,10.75+n*.5,wood)}
+for(const e of[-1,1]){for(let n=0;n<=5;n++){const z=10.9+n,h=dir*Math.max(0,Math.min(1,(z-10.5)/5))*2.5;put(.08,1,.08,o+x+e,Math.max(0,h)+.5,z,dark);if(dir<0)put(.08,.08,1.05,o+x+e,1,z,dark)}
+if(dir>0){const r=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,5.6),dark);r.position.set(o+x+e,2.25,13.4);r.rotation.x=-.465;g.add(r)}
+const solid=[0,0,0,0];solids.push(solid);rails.push({solid,box:[o+x+e-.06,o+x+e+.06,10.9,16]})}
+const end=[0,0,0,0];solids.push(end);rails.push({solid:end,box:[o+x-1,o+x+1,15.8,16]});
+const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:sign(dir>0?'UPSTAIRS':'DOWNSTAIRS')}));tag.position.set(o+x,2.1,10.4);tag.scale.set(1.3,.33,1);g.add(tag);S.add(g);
+const lid=box(2,.1,5,o+x,dir>0?3.25:-.06,13.5,dir>0?ceilM:wood);stairs.push({g,f,dir,x:o+x,rails,lid})}}
+function setStairs(floors){for(const t of stairs){const on=t.f<floors&&t.f+t.dir<floors;t.on=on;t.g.visible=on;t.lid.visible=!on;for(const q of t.rails)q.solid.splice(0,4,...(on?q.box:[0,0,0,0]))}}
+// height of the ground at a point, used for your own player and your teammates
+function stairH(x,z){const t=stairs.find(t=>t.on&&Math.abs(x-t.x)<1&&z>10.5&&z<16);return t?t.dir*Math.min(1,(z-10.5)/5)*2.5:0}
+function climb(){const p=cam.position,t=stairs.find(t=>t.on&&Math.abs(p.x-t.x)<1&&p.z>=15.1&&p.z<16);if(!t)return;
+const f=t.f+t.dir;p.x=f*GAP+(t.dir>0?-3:3);p.z=11;yaw=0;pitch=0;lastPos=null;say(FLOORS[f]);SFX.creak()}
 function list(){if(!state)return;const done=state.tasks.filter(t=>t.step===2).length;
 const rows=state.tasks.filter(t=>myTask(t)&&t.step<2).map(t=>t.step?'Take '+t.item+' to '+t.station+' ('+place(t.to)+')':'Find '+t.item+' ('+place(t.from)+')');
 $('bag').textContent='Level '+state.level+'  Tasks '+done+'/'+state.tasks.length+'\n'+(state.open?'Go to the main door!':rows.join('\n')||'Your tasks are done. Help the team.')}
@@ -184,14 +211,16 @@ const a=roomXZ(t.from),b=roomXZ(t.to);q.item.position.set(a.ox+a.side*6.5,.91,a.
 const sx=b.ox+b.side*8.55,sz=b.cz-.6;q.st.position.set(sx,0,sz);q.solid.splice(0,4,sx-.25,sx+.25,sz-.45,sz+.45);
 q.lamp.color.set(t.step===2?0x2a8f3a:0x992211);q.lamp.emissive.set(t.step===2?0x0a5a1a:0x440000);q.tag.material.map=sign(t.station.toUpperCase());q.tag.material.needsUpdate=true;
 q.ti.label='Pick up '+t.item;q.ts.label='Use '+t.station});
-for(const x of stairs)x.g.visible=x.f<n.floors&&x.f+x.dir<n.floors;
+setStairs(n.floors);
 exitLamp.color.set(n.open?0x2a8f3a:0x550000);exitLamp.emissive.set(n.open?0x22aa44:0x990000);list();
-$('win').hidden=!(n.won||n.over);$('end').textContent=n.won?'You all escaped!':'The ghost got everyone'}
+$('win').hidden=!(n.won||n.over);$('end').textContent=n.won?(n.level>=100?'Meera is at peace. You ended the curse of the villa!':'You all escaped!'):'The ghost got everyone';
+const boss=!!info&&info.host===myId;$('next').hidden=!(n.won&&boss&&n.level<100);$('hostnote').hidden=!(n.won&&!boss&&n.level<100);$('again').hidden=n.won}
 $('again').onclick=()=>socket.emit('restart');
-function take(){if(near&&lives>0&&$('win').hidden)near.act()}
+$('next').onclick=()=>socket.emit('next');
+function take(){if(near&&(lives>0||/stairs/.test(near.label))&&$('win').hidden)near.act()}
 $('pick').onpointerdown=take;
 function where(){const p=cam.position,f=Math.max(0,Math.min(2,Math.round(p.x/GAP))),lx=p.x-f*GAP,zi=Math.max(0,Math.min(2,Math.floor((p.z+9)/6))),k=Math.abs(lx)<2?-1:(lx<0?0:3)+zi;
-$('place').textContent=FLOORS[f]+': '+(k<0?'Corridor':NAMES[f][k]);bulb.position.set(f*GAP+(k<0?0:lx<0?-5.5:5.5),2.8,-6+6*zi);dust.position.x=p.x;dust.position.z=p.z}
+$('place').textContent=FLOORS[f]+': '+roomName(p.x,p.z);const hall=p.z>9;bulb.position.set(f*GAP+(hall||k<0?0:lx<0?-5.5:5.5),2.5,hall?13:-6+6*zi);dust.position.x=p.x;dust.position.z=p.z}
 onresize=size;size();
 // ghost
 const ghost=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a);
@@ -240,7 +269,7 @@ head.rotation.z=Math.sin(t*.9)*.18+(Math.random()<.02?rnd(-.5,.5):0);head.rotati
 arms.forEach((g,i)=>g.rotation.x=chase?-1.3+Math.sin(t*9+i*3)*.15:Math.sin(t*1.5+i*2)*.08)}
 S.add(ghost);
 let beat=0,audio=null,world=null,sent=0;
-function thump(vol){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.setValueAtTime(75,t);o.frequency.exponentialRampToValueAtTime(35,t+.18);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.25)}
+function thump(vol){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.setValueAtTime(75,t);o.frequency.exponentialRampToValueAtTime(35,t+.18);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(out||audio.destination);o.start(t);o.stop(t+.25)}
 // other players
 const others=new Map();
 const COLORS=[0x2f4a6b,0x6b2f2f,0x35603a,0x6b5a2f];
@@ -254,7 +283,7 @@ function walk(g,t,on){const a=on?Math.sin(t*7)*.5:0;g.userData.limbs.forEach((l,
 function avatar(name){const g=human(COLORS[others.size%4]),lamp=new THREE.Mesh(new THREE.SphereGeometry(.04,8,8),new THREE.MeshBasicMaterial({color:0xfff0c0}));
 lamp.position.set(.27,.9,-.12);
 const t=new THREE.Sprite(new THREE.SpriteMaterial({map:paint(256,64,c=>{c.fillStyle='#fff';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(name,128,44)})}));t.position.y=2.05;t.scale.set(1,.25,1);
-g.add(lamp,t);g.userData.lamp=lamp;S.add(g);return g}
+g.add(lamp,t);g.userData.lamp=lamp;g.userData.color=COLORS[others.size%4];g.userData.name=name;S.add(g);return g}
 // opening scene outside the villa
 const V0=new THREE.Scene();V0.background=new THREE.Color(0x070a18);V0.fog=new THREE.FogExp2(0x070a18,.035);
 const vcam=new THREE.PerspectiveCamera(60,1,.1,100);let intro=null,door=null,party=[];
@@ -271,21 +300,22 @@ V0.add(new THREE.AmbientLight(0x6070a0,.55));const ml=new THREE.DirectionalLight
 const lamp=new THREE.PointLight(0xffa040,1.2,8,2);lamp.position.set(0,3.2,-4.8);V0.add(lamp)})();
 function startIntro(names,ms){for(const h of party)V0.remove(h);
 party=names.map((n,i)=>{const h=human(COLORS[i%4]);h.position.set((i-(names.length-1)/2)*.8,0,3+(i%2)*.4);h.rotation.y=Math.PI;V0.add(h);return h});
-intro={t0:performance.now(),ms};$('story').hidden=false}
+intro={t0:performance.now(),ms};SFX.creak();$('story').hidden=false}
 function playIntro(now){const f=Math.min(1,(now-intro.t0)/intro.ms),walking=f>.3&&f<.92;
-$('story').textContent=f<.3?'No one has entered this villa in forty years. Tonight, you will.':f<.6?'The old door opens on its own...':f<.9?'Stay together. Speak softly.':'SLAM. There is no way back.';
+$('story').textContent=f<.3?'Chapter '+(Math.floor((state.level-1)/10)+1)+': '+chapter()[0]+'. '+chapter()[1]:f<.6?'The old door opens on its own...':f<.9?'Stay together. Speak softly.':'SLAM. There is no way back.';
 door.rotation.y=f<.3?0:f<.92?Math.min(1.8,(f-.3)*6):0;
 party.forEach((h,i)=>{const k=Math.max(0,Math.min(1,(f-.3-i*.02)/.55));h.position.z=3+(i%2)*.4-k*(10+(i%2)*.4);h.position.x+=(k>.5?-h.position.x*.03:0);h.visible=h.position.z>-6;walk(h,now/1000+i,walking&&k<1)});
 vcam.aspect=cam.aspect;vcam.updateProjectionMatrix();vcam.position.set(0,2.6-f,9-f*5);vcam.lookAt(0,2.2,-6);R.render(V0,vcam);
+if(f>=.92&&!intro.slammed){intro.slammed=true;SFX.slam()}
 if(f>=1){intro=null;$('story').hidden=true}}
 function gone(id){const a=others.get(id);if(a){S.remove(a);others.delete(id)}}
 function haunt(dt,now){if(!world)return;const gh=world.ghost,k=Math.min(1,dt*12);
 if(Math.abs(gh.x-ghost.position.x)>5){ghost.position.x=gh.x;ghost.position.z=gh.z}ghost.position.x+=(gh.x-ghost.position.x)*k;ghost.position.z+=(gh.z-ghost.position.z)*k;ghost.position.y=Math.sin(now/400)*.08;ghost.rotation.y=gh.ry;animate(now,gh.chase);
 for(const p of world.players){if(p.id===myId)continue;let a=others.get(p.id);if(!a){a=avatar(p.name);a.position.set(p.x,0,p.z);others.set(p.id,a)}
-a.visible=p.lives>0;a.position.x+=(p.x-a.position.x)*k;a.position.z+=(p.z-a.position.z)*k;walk(a,now/130/7,Math.hypot(p.x-a.position.x,p.z-a.position.z)>.02);a.rotation.y=p.yaw;a.userData.lamp.visible=p.torch}
-const d=Math.hypot(cam.position.x-gh.x,cam.position.z-gh.z);beat-=dt;if(d<6&&beat<=0&&$('win').hidden){thump(Math.min(.9,1.2/d));beat=gh.chase?.4:.95}
-if(now-sent>80){sent=now;socket.volatile.emit('pos',{x:cam.position.x,z:cam.position.z,yaw,torch:spot.visible})}}
-function respawn(){cam.position.set(0,1.6,6);yaw=pitch=0}
+const down=p.lives<=0;a.visible=!p.hidden;a.position.x+=(p.x-a.position.x)*k;a.position.z+=(p.z-a.position.z)*k;walk(a,now/130/7,Math.hypot(p.x-a.position.x,p.z-a.position.z)>.02);a.rotation.set(down?-Math.PI/2:0,p.yaw,0);a.position.y=(down?.25:0)+stairH(a.position.x,a.position.z);if(down){a.position.x=p.bx;a.position.z=p.bz}a.userData.lamp.visible=p.torch&&!down}
+const d=Math.hypot(cam.position.x-gh.x,cam.position.z-gh.z);ghostSounds(dt,gh,d);beat-=dt;if(d<6&&beat<=0&&$('win').hidden){thump(Math.min(.9,1.2/d));beat=gh.chase?.4:.95}
+if(now-sent>80){sent=now;socket.volatile.emit('pos',{x:cam.position.x,z:cam.position.z,yaw,torch:spot.visible,hidden:!!hiding,loud:talking()})}}
+function respawn(){cam.position.set(0,1.6,15.5);yaw=pitch=0}
 // voice chat (WebRTC)
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 const peers=new Map();let mic=null,sound=true,toastT=0;
@@ -325,17 +355,18 @@ for(const id of['new2','new4','join'])$(id).disabled=true;
 const free=()=>{for(const id of['new2','new4','join'])$(id).disabled=false};
 try{audio=audio||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
 try{mic=mic||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){mic=null}
-micLabel();
+micLabel();setupAudio();
 socket=io();
 socket.on('lobby',room);
-socket.on('state',apply);
+socket.on('state',n=>{const old=state;apply(n);if(!old)return;if(n.open&&!old.open)SFX.creak();n.tasks.forEach((t,i)=>{const o=old.tasks[i];if(o&&t.step>o.step)t.step===1?SFX.pick():SFX.done()})});
+socket.on('revived',revived);
 socket.on('say',t=>{say(t);$('err').textContent=t});
 socket.on('chat',heard);
 socket.on('world',w=>world=w);
 socket.on('signal',signal);
 socket.on('left',id=>{hangup(id);gone(id)});
-socket.on('intro',d=>{lives=3;$('lives').textContent='Lives 3';respawn();world=null;apply(d.state);$('lobby').hidden=true;$('chat').hidden=true;startIntro(info.names,d.ms);say('Level '+d.level+'. Find a way out.')});
-socket.on('hit',h=>{if(h.id!==myId)return;lives=h.lives;$('lives').textContent='Lives '+lives;const s=$('hurt').style;s.transition='none';s.opacity=.8;setTimeout(()=>{s.transition='opacity .6s';s.opacity=0},150);$('pad').hidden=true;respawn();say(lives>0?'The ghost caught you!':'You are out. Guide your team by voice.')});
+socket.on('intro',d=>{hiding=null;$('slits').hidden=true;lastPos=null;lives=3;$('lives').textContent='Lives 3';respawn();world=null;apply(d.state);$('lobby').hidden=true;$('chat').hidden=true;startIntro(info.names,d.ms);say('Level '+d.level+'. Find a way out.')});
+socket.on('hit',caught);
 socket.on('disconnect',()=>say('Connection lost. Reload the page to join again.'));
 socket.emit('join',{...opts,name,unlocked:saved()},res=>{if(res.error){$('err').textContent=res.error;free();socket.disconnect();return}
 myId=res.id;res.others.forEach(call)})}
@@ -350,18 +381,86 @@ $('join').onclick=()=>enter({room:$('room').value.trim()});
 $('start').onclick=()=>socket.emit('start',pick);
 $('back').onclick=()=>socket.emit('menu');
 $('copy').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(info.code).then(()=>$('copy').textContent='Copied').catch(()=>{});
+// ---------- sounds ----------
+let out=null,drone=false,analyser=null,samples=null,stepD=0,moanT=3,wasChase=false;
+function setupAudio(){if(!audio||out)return;try{out=audio.createGain();out.gain.value=sound?1:0;out.connect(audio.destination);
+for(const f of[46,48.5]){const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(out);o.start()}}catch(e){}}
+function tone(f,to,dur,vol,type,delay){if(!audio||!out)return;try{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+(delay||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.03,dur/4));g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.05)}catch(e){}}
+function noise(dur,vol,cut,delay){if(!audio||!out)return;try{const n=Math.floor(audio.sampleRate*dur),b=audio.createBuffer(1,n,audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();src.buffer=b;f.type='lowpass';f.frequency.value=cut;g.gain.value=vol;src.connect(f).connect(g).connect(out);src.start(audio.currentTime+(delay||0))}catch(e){}}
+const SFX={pick:()=>{tone(520,880,.12,.25,'triangle');tone(880,1200,.14,.18,'triangle',.09)},done:()=>{[523,659,784].forEach((f,i)=>tone(f,f,.5,.16,'sine',i*.12))},
+on:()=>{noise(.04,.5,5000);tone(900,900,.05,.1,'square')},off:()=>{noise(.04,.5,2500);tone(420,420,.05,.1,'square')},creak:()=>{tone(180,95,.6,.12,'sawtooth');noise(.4,.15,900)},
+slam:()=>{noise(.5,1,500);tone(90,30,.5,.8)},step:()=>noise(.09,.22,380),thunder:()=>{noise(1.8,.8,300);noise(1,.5,900,.15)},
+moan:v=>{tone(210,150,1.6,v,'sawtooth');tone(216,140,1.6,v*.8,'sawtooth');noise(1.2,v,1200,.3)},sting:()=>{tone(330,990,.7,.2,'sawtooth');tone(349,1040,.7,.2,'sawtooth')},
+scream:()=>{tone(1400,300,1,.45,'sawtooth');tone(1530,260,1,.35,'square');noise(.9,.8,4000)}};
+function ghostSounds(dt,gh,d){moanT-=dt;if(moanT<=0){if(d<12)SFX.moan(Math.min(.22,.5/Math.max(1,d)));moanT=3+Math.random()*4}
+if(gh.chase&&!wasChase&&d<9)SFX.sting();wasChase=gh.chase}
+const oldSpk=$('spk').onclick;$('spk').onclick=()=>{oldSpk();if(out)out.gain.value=sound?1:0};
+const oldTorch=$('torch').onpointerdown;$('torch').onpointerdown=()=>{if(hiding)return;oldTorch();spot.visible?SFX.on():SFX.off()};
+// the microphone level, so she can hear you from chapter 2
+function talking(){if(!mic||!audio)return false;try{if(!analyser){analyser=audio.createAnalyser();analyser.fftSize=512;samples=new Uint8Array(512);audio.createMediaStreamSource(mic).connect(analyser)}
+if(!mic.getAudioTracks()[0].enabled)return false;analyser.getByteTimeDomainData(samples);let t=0;for(const v of samples)t+=(v-128)*(v-128);return Math.sqrt(t/samples.length)/128>.12}catch(e){return false}}
+// ---------- hiding ----------
+let hiding=null;
+for(let i=0;i<18;i++){const q=roomXZ(i),wx=q.ox+q.side*3,wz=q.cz+2.5,w=box(.9,2.3,.6,wx,1.15,wz,dark,1);box(.02,2.1,.02,wx,1.15,wz-.31,metal);for(const a of[-.1,.1])box(.04,.25,.04,wx+a,1.2,wz-.33,metal);
+add(w,'Hide',()=>!hiding&&lives>0,()=>{hiding={x:cam.position.x,z:cam.position.z,wx,wz,t:15,torch:spot.visible};spot.visible=false;cam.position.set(wx,1.6,wz);yaw=0;pitch=0;$('slits').hidden=false;SFX.creak();say('Hold your breath. Stay quiet.')})}
+function unhide(){if(!hiding)return;cam.position.set(hiding.x,1.6,hiding.z);spot.visible=hiding.torch;hiding=null;$('slits').hidden=true;SFX.creak()}
+// ---------- caught, out and revived ----------
+function scare(){const c=$('scare'),g=c.getContext('2d');c.hidden=false;SFX.scream();let n=0;const timer=setInterval(()=>{const k=1+n*.07,w=260*k,h=340*k;g.fillStyle=n%3?'#000':'#300';g.fillRect(0,0,640,360);
+g.drawImage(faceT.image,70,70,116,160,320-w/2+Math.random()*24-12,190-h/2+Math.random()*24-12,w,h);if(++n>14){clearInterval(timer);c.hidden=true}},60)}
+function caught(h){if(h.id!==myId)return;lives=h.lives;$('lives').textContent='Lives '+lives;hiding=null;$('slits').hidden=true;scare();
+if(lives>0){respawn();say('The ghost caught you!')}else say('You are out. Float around, watch her and guide your team. A teammate can revive you once.')}
+function revived(r){if(r.id!==myId)return;lives=1;$('lives').textContent='Lives 1';cam.position.set(r.x,1.6,r.z);SFX.done();say('You are back. Stay close to your team.')}
+function downedNear(){if(!world||lives<=0||hiding)return null;const p=world.players.find(p=>p.id!==myId&&p.lives<=0&&!p.revived&&Math.hypot(p.bx-cam.position.x,p.bz-cam.position.z)<2);
+return p?{label:'Revive '+p.name,act:()=>socket.emit('act','revive:'+p.id)}:null}
+// ---------- story ----------
+const CHAPTERS=[['The Invitation','No one has entered this villa in forty years. Tonight, you will.'],['The Whisper','She has started listening. Lower your voices.'],['The Wardrobe','Her daughter used to hide in the wardrobes. She still checks them.'],
+['The Blackout','The night the lights failed, something went very wrong here.'],['The Footsteps','Stand still when she is near. She feels every step.'],['The Hunt','She no longer drifts. She lunges.'],['The Diary','Her name was Meera. The diary says she never left the villa.'],
+['The Nursery','The cradle is empty. She is still searching for what was in it.'],['The Truth','No one took her child. The family hid her to keep her safe.'],['The Last Night','Bring every memory home, and let Meera rest.']];
+const chapter=()=>CHAPTERS[Math.min(9,Math.floor(((state?state.level:1)-1)/10))];
+// ---------- every frame ----------
+let lastPos=null;
+function extras(dt){const p=cam.position,dark=!!(world&&world.ghost.dark);
+if(hiding){p.x=hiding.wx;p.z=hiding.wz;hiding.t-=dt;if(hiding.t<=0){unhide();say('You could not hold your breath any longer.')}}
+climb();p.y=(lives<=0?2.6:1.6)+stairH(p.x,p.z);
+if(lastPos&&!hiding&&lives>0){const m=Math.hypot(p.x-lastPos[0],p.z-lastPos[1]);if(m<1){stepD+=m;if(stepD>.85){stepD=0;SFX.step()}}}lastPos=[p.x,p.z];
+spot.intensity=dark?(Math.random()<.5?.25:1.1):1.6;if(dark){bulb.intensity=0;if(Math.random()<dt*.3)SFX.thunder()}}
+// ---------- your own player and the team map ----------
+let third=true,self=null,selfColor=null;
+$('view').onclick=()=>{third=!third;$('view').textContent=third?'My player':'My eyes'};
+function roomName(x,z){const f=Math.max(0,Math.min(2,Math.round(x/GAP))),lx=x-f*GAP;if(z>9)return f?'Landing':'Entrance hall';if(Math.abs(lx)<2)return'Corridor';return NAMES[f][(lx<0?0:3)+Math.max(0,Math.min(2,Math.floor((z+9)/6)))]}
+function drawMap(){const g=$('map').getContext('2d');if(!g||!state)return;const p=cam.position,f=Math.max(0,Math.min(2,Math.round(p.x/GAP))),K=7,X=(x,fl)=>(x-fl*GAP+9)*K+3,Z=z=>(z+9)*K+3;
+g.clearRect(0,0,132,188);g.strokeStyle='#998';g.lineWidth=1;g.strokeRect(3,3,18*K,26*K);g.strokeRect(3,Z(9),18*K,8*K);
+for(const x of[3,X(2,0)])for(const z of[-9,-3,3])g.strokeRect(x,Z(z),7*K,6*K);
+g.fillStyle='#c9a15a';g.font='9px sans-serif';g.textAlign='center';for(const t of stairs)if(t.on&&t.f===f){const sx=X(t.x,f);g.fillRect(sx-K,Z(10.5),2*K,5*K);g.fillStyle='#000';g.fillText(t.dir>0?'UP':'DN',sx,Z(13));g.fillStyle='#c9a15a'}
+const names=[];if(world)for(const q of world.players){if(q.id===myId)continue;const a=others.get(q.id);if(!a)continue;const down=q.lives<=0,qx=down?q.bx:q.x,qz=down?q.bz:q.z,qf=Math.max(0,Math.min(2,Math.round(qx/GAP))),col='#'+('000000'+a.userData.color.toString(16)).slice(-6);
+const mx=X(qx,qf),mz=Z(qz);g.fillStyle=col;g.strokeStyle='#fff';g.beginPath();g.arc(mx,mz,5,0,7);if(qf===f){g.fill();g.stroke()}else g.stroke();
+g.fillStyle='#fff';g.fillText(a.userData.name.slice(0,6)+(qf>f?' \u2191':qf<f?' \u2193':'')+(down?' \u271a':''),Math.max(20,Math.min(112,mx)),mz-7);
+names.push(a.userData.name+': '+(qf!==f?FLOORS[qf]+', ':'')+roomName(qx,qz)+(down?' (down)':''))}
+g.save();g.translate(X(p.x,f),Z(p.z));g.rotate(-yaw);g.fillStyle='#6f6';g.beginPath();g.moveTo(0,-7);g.lineTo(5,5);g.lineTo(-5,5);g.fill();g.restore();
+$('mates').textContent=names.join('\n')}
+function render(dt){const p=cam.position,x=p.x,y=p.y,z=p.z,show=third&&!hiding&&lives>0;
+const col=info&&world?COLORS[Math.max(0,world.players.findIndex(q=>q.id===myId))%4]:COLORS[0];
+if(!self||selfColor!==col){if(self)S.remove(self);self=human(col);selfColor=col;S.add(self)}
+self.visible=show;
+if(show){self.position.set(x,y-1.6,z);self.rotation.y=yaw;walk(self,performance.now()/1000,Math.hypot(jx,jy)>.1||!!(keys.w||keys.a||keys.s||keys.d));
+// pull the camera back until a wall is in the way
+const bx=Math.sin(yaw),bz=Math.cos(yaw);let d=0;while(d<2.2&&free(x+bx*(d+.2),z+bz*(d+.2)))d+=.2;p.set(x+bx*d,y+.45,z+bz*d);if(d<.6)self.visible=false}
+R.render(S,cam);p.set(x,y,z)}
 let listed=0;
 let last=performance.now(),n=0,acc=0;
 R.setAnimationLoop(now=>{const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;
 let f=-jy+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=jx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
 const l=Math.max(1,Math.hypot(f,s)),v=2.6*dt/l,p=cam.position;
 const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v;
-if(free(p.x+dx,p.z))p.x+=dx;if(free(p.x,p.z+dz))p.z+=dz;
+if(!hiding){if(lives<=0){p.x+=dx;p.z=Math.max(-8.5,Math.min(16.5,p.z+dz));const o=Math.round(p.x/GAP)*GAP;p.x=Math.max(o-8.5,Math.min(o+8.5,p.x+0))}else{if(free(p.x+dx,p.z))p.x+=dx;if(free(p.x,p.z+dz))p.z+=dz}}
 cam.rotation.set(pitch,yaw,0);
 near=null;let best=1.8;for(const i of targets){if(!i.on())continue;const ax=i.mesh.position.x-p.x,az=i.mesh.position.z-p.z,d=Math.hypot(ax,az);if(d<best&&(-Math.sin(yaw)*ax-Math.cos(yaw)*az)/d>.6){best=d;near=i}}
+if(hiding)near={label:'Come out',act:unhide};else near=downedNear()||near;
 $('pick').disabled=!near;$('pick').textContent=near?near.label:'Pick up';
 bulb.intensity=Math.random()<.04?.1:.7;
-if(intro){playIntro(now);return}haunt(dt,now);where();if(now-listed>500){listed=now;list()}dust.position.y=Math.sin(now/3000)*.12;R.render(S,cam);n++;acc+=dt;if(acc>1){$('fps').textContent=Math.round(n/acc)+' FPS';n=acc=0}});
+if(intro){playIntro(now);return}extras(dt);haunt(dt,now);where();if(now-listed>500){listed=now;list()}dust.position.y=Math.sin(now/3000)*.12;drawMap();render(dt);n++;acc+=dt;if(acc>1){$('fps').textContent=Math.round(n/acc)+' FPS';n=acc=0}});
 </script>
 </body>
 </html>
